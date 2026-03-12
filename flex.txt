@@ -1,0 +1,516 @@
+1. Basic Flex Program
+What is Flex?
+
+Flex = Fast Lexical Analyzer Generator
+
+It generates lexical analyzers.
+
+Lexical analyzer:
+
+reads source code
+
+converts it into tokens
+
+Example:
+
+int a = 5;
+
+Tokens:
+
+INT
+IDENTIFIER(a)
+ASSIGN
+NUMBER(5)
+SEMICOLON
+Structure of Flex Program
+
+A flex program has 3 sections
+
+%{
+C declarations
+%}
+
+%%
+Rules
+%%
+
+User functions
+Section 1
+
+C code, header files.
+
+Section 2
+
+Pattern → action
+
+Section 3
+
+Main function etc.
+
+Example Basic Flex Program
+%{
+#include<stdio.h>
+%}
+
+%%
+[0-9]+    printf("NUMBER\n");
+[a-zA-Z]+ printf("WORD\n");
+\n        ;
+.         ;
+%%
+
+int main()
+{
+    yylex();
+    return 0;
+}
+
+Input
+
+hello 123
+
+Output
+
+WORD
+NUMBER
+Logic
+
+Flex internally builds a finite automaton.
+
+Steps:
+
+Read characters
+
+Match regex
+
+Execute action
+
+Continue scanning
+
+Viva Questions
+
+Q: What is yylex()?
+
+Generated lexical analyzer function.
+
+Q: Why use Flex?
+
+Because writing lexical analyzers manually is complex.
+
+2. Lexical Analyzer using Flex
+What is Lexical Analysis?
+
+First phase of compiler.
+
+Source Code
+   ↓
+Lexical Analyzer
+   ↓
+Tokens
+
+Example
+
+sum = a + b
+
+Tokens
+
+IDENTIFIER
+ASSIGN
+IDENTIFIER
+PLUS
+IDENTIFIER
+Example Lexical Analyzer
+%{
+#include<stdio.h>
+%}
+
+digit [0-9]
+letter [a-zA-Z]
+
+%%
+
+{digit}+   printf("NUMBER\n");
+{letter}+  printf("IDENTIFIER\n");
+"+"        printf("PLUS\n");
+"="        printf("ASSIGN\n");
+[ \t]      ;
+\n         ;
+
+%%
+
+int main()
+{
+    yylex();
+    return 0;
+}
+Logic
+
+Flex uses regular expressions
+
+Examples:
+
+[0-9]+
+[a-zA-Z]+
+
+These are converted internally into:
+
+regex → NFA → DFA
+
+Which is why you study NFA/DFA in compiler design.
+
+3. NFA → DFA Conversion
+
+This is called subset construction.
+
+Why Convert?
+
+Because
+
+NFA → easier to design
+DFA → faster to execute
+
+Compiler uses DFA.
+
+Example NFA
+
+Transitions may include:
+
+ε transitions
+multiple paths
+
+DFA must have:
+
+single transition per symbol
+no epsilon
+Algorithm
+
+Steps:
+
+Start with ε-closure of start state
+
+For each input symbol
+
+Find reachable states
+
+Create new DFA state
+
+Repeat until no new states
+
+Example
+
+NFA states:
+
+q0 → a → q1
+q1 → b → q2
+
+DFA states become sets
+
+{q0}
+{q1}
+{q2}
+C-style logic
+while(unmarked DFA states exist)
+{
+   T = unmarked state
+
+   for each symbol a
+   {
+       U = epsilon_closure(move(T,a))
+
+       if U not in DFA
+           add U
+
+       add transition T → U
+   }
+}
+Viva Questions
+
+Q: What is epsilon closure?
+
+All states reachable using ε transitions.
+
+Q: Why subset construction?
+
+Because DFA states represent sets of NFA states.
+
+4. DFA Minimization
+
+Even after NFA→DFA conversion, DFA may have extra states.
+
+We minimize it.
+
+Goal:
+
+smallest DFA with same language
+Method
+
+Partition states into groups.
+
+Step 1
+
+Final states
+Non-final states
+
+Step 2
+
+Split groups based on transitions.
+
+Example
+
+States:
+
+A B C D
+
+Final:
+
+C D
+
+Initial partition:
+
+{A B} {C D}
+
+Then check transitions and split further.
+
+Algorithm
+1 Partition states into final and non-final
+2 Repeat
+3 Split groups if transitions differ
+4 Stop when no change
+Viva Questions
+
+Q: Why minimize DFA?
+
+reduces memory
+
+faster scanning
+
+5. Left Recursion
+
+Grammar example:
+
+A → Aα | β
+
+Example
+
+E → E + T
+E → T
+
+This is left recursive.
+
+Why Remove?
+
+Because top-down parsers cannot handle it.
+
+Elimination
+
+Formula:
+
+A → Aα | β
+
+becomes
+
+A → βA'
+A' → αA' | ε
+Example
+
+Original
+
+E → E + T | T
+
+New
+
+E → T E'
+E' → + T E' | ε
+Viva Question
+
+Q: Why left recursion is bad?
+
+Because recursive descent parser enters infinite recursion.
+
+6. Left Factoring
+
+Used when grammar has common prefixes.
+
+Example
+
+A → ab | ac
+
+Parser cannot decide which rule.
+
+Solution
+A → aA'
+A' → b | c
+Purpose
+
+Makes grammar suitable for predictive parsing.
+
+7. FIRST and FOLLOW
+
+These help build LL(1) parsing tables.
+
+FIRST Set
+
+FIRST(X) = terminals that can appear first.
+
+Example
+
+A → aB
+A → bC
+
+FIRST(A)
+
+{a,b}
+Rules
+FIRST(a) = {a}
+A → ε
+FIRST(A) contains ε
+A → BC
+FIRST(A) = FIRST(B)
+FOLLOW Set
+
+FOLLOW(A) = symbols that appear after A.
+
+Example
+
+S → AB
+
+Then
+
+FOLLOW(A) contains FIRST(B)
+Rules
+$ in FOLLOW(start symbol)
+A → αBβ
+FOLLOW(B) contains FIRST(β)
+A → αB
+FOLLOW(B) contains FOLLOW(A)
+8. Predictive Parsing Table
+
+Used in LL(1) parser.
+
+Table structure
+
+        terminals
+        a   b   c   $
+A
+B
+C
+
+Each cell contains a production.
+
+Rule
+
+For production
+
+A → α
+
+Add it to
+
+M[A, a] for all a ∈ FIRST(α)
+
+If ε in FIRST(α):
+
+Add to
+
+M[A, b] for b ∈ FOLLOW(A)
+9. Algorithm to Construct Predictive Parsing Table
+for each production A → α
+{
+    for each terminal a in FIRST(α)
+        M[A,a] = A → α
+
+    if ε in FIRST(α)
+        for each b in FOLLOW(A)
+            M[A,b] = A → α
+}
+Parser Logic
+
+Stack initially:
+
+$
+StartSymbol
+
+Then
+
+while(stack not empty)
+{
+   if top == input symbol
+       pop
+
+   else
+       use parsing table
+}
+10. Calculator using Flex + Bison
+
+This is the classic compiler lab program.
+
+Example input
+
+3+5*2
+
+Output
+
+13
+Flex File
+%{
+#include "y.tab.h"
+%}
+
+%%
+[0-9]+ { yylval = atoi(yytext); return NUMBER; }
+"+"    return PLUS;
+"*"    return MUL;
+\n     return 0;
+%%
+Bison File
+%token NUMBER
+%left '+'
+%left '*'
+
+%%
+
+expr:
+      expr '+' expr { $$ = $1 + $3; }
+    | expr '*' expr { $$ = $1 * $3; }
+    | NUMBER        { $$ = $1; }
+;
+
+%%
+Logic
+
+Flex → tokens
+
+3 → NUMBER
++ → PLUS
+5 → NUMBER
+
+Bison → parses grammar
+
+expr → expr + expr
+
+Then performs semantic action.
+
+Viva Questions (very common)
+What is Flex?
+
+Tool to generate lexical analyzer.
+
+What is Bison?
+
+Parser generator.
+
+Difference between Lex and Yacc?
+Lex → token generation
+Yacc → syntax parsing
+Why remove left recursion?
+
+Top-down parser infinite recursion.
+
+Why FIRST and FOLLOW?
+
+Used to build LL(1) parsing table.
+
+Difference between NFA and DFA?
+Feature	NFA	DFA
+transitions	multiple	single
+epsilon	allowed	not allowed
+speed	slower	faster
